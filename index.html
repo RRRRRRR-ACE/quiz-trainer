@@ -305,6 +305,11 @@ function show(view){
   for (const v of ['view-setup','view-quiz','view-result','view-answers','view-records','view-all','view-wrongset']){
     $(v).classList.toggle('hidden', v !== view);
   }
+  try {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  } catch (e) {}
 }
 function avail(){
   const av = {'单选题':0,'多选题':0,'判断题':0};
