@@ -429,12 +429,14 @@ function jump(delta){
 function grade(){
   let score = 0, total = 0, right = 0;
   const wrong = [];
+  const answersLog = [];
   state.quiz.forEach((q, i) => {
     total += q.points;
     const mine = state.answers[i] || new Set();
     const ans = new Set(q.answer.split(''));
     const ok = mine.size === ans.size && [...mine].every(x => ans.has(x));
     if (ok){ score += q.points; right++; } else wrong.push({i, q, mine});
+    answersLog.push({ type: q.type, stem: q.stem, options: q.options, answer: q.answer, mine: [...mine].sort().join(''), ok: ok });
   });
   if (state.mode === 'review'){
     $('score').textContent = '复习完成';
@@ -473,7 +475,8 @@ function grade(){
   try {
     const rec = {
       ts: Date.now(), duration, score, total, right, count: state.quiz.length, mode: state.mode,
-      wrong: wrong.map(w => ({ type: w.q.type, stem: w.q.stem, options: w.q.options, answer: w.q.answer, mine: [...w.mine].sort().join('') }))
+      wrong: wrong.map(w => ({ type: w.q.type, stem: w.q.stem, options: w.q.options, answer: w.q.answer, mine: [...w.mine].sort().join(''), ok: false })),
+      answers: answersLog
     };
     addRecord(rec);
     reportScore(rec);
@@ -588,7 +591,8 @@ function reportScore(rec){
   fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'POST', body: JSON.stringify(payload) }).catch(() => {});
 }
 function wrongHtml(w){
-  let html = `<div class="q">[${w.type}] ${escapeHtml(w.stem)}</div>`;
+  const mark = w.ok ? '<span style="color:var(--ok)">【正确】</span>' : '<span style="color:var(--bad)">【错误】</span>';
+  let html = `<div class="q">${mark} [${w.type}] ${escapeHtml(w.stem)}</div>`;
   for (const [letter, text] of w.options){
     const isRight = w.answer.includes(letter);
     const isMine = w.mine.includes(letter);
@@ -615,8 +619,10 @@ function renderRecords(){
       ? `错题复习　答对 ${rec.right}/${rec.count} 题`
       : `${rec.score} / ${rec.total} 分（${rec.right}/${rec.count} 题，${pct}%）　用时 ${fmtDur(rec.duration)}`;
     let html = `<div class="q"><span class="no">${arr.length - i}.</span> ${fmtTime(rec.ts)}　${scoreText}</div>`;
-    html += `<div class="key">错题 ${rec.wrong.length} 道　<button class="ghost" data-idx="${i}" style="padding:2px 10px;font-size:12px">点开看错题</button></div>`;
-    html += `<div class="rec-wrong hidden" id="rec-wrong-${i}">${rec.wrong.map(wrongHtml).join('') || '<p class="empty">这一轮全对</p>'}</div>`;
+    const items = (rec.answers && rec.answers.length) ? rec.answers : (rec.wrong || []).map(w => Object.assign({ ok: false }, w));
+    const wrongN = items.filter(x => !x.ok).length;
+    html += `<div class="key">共 ${items.length} 道（错 ${wrongN} 道）　<button class="ghost" data-idx="${i}" style="padding:2px 10px;font-size:12px">点开看全部</button></div>`;
+    html += `<div class="rec-wrong hidden" id="rec-wrong-${i}">${items.map(wrongHtml).join('')}</div>`;
     div.innerHTML = html;
     box.appendChild(div);
   });
