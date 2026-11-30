@@ -214,7 +214,10 @@
   </section>
 
   <section id="view-answers" class="card hidden">
-    <h2>答案速查 · 全部题目与答案</h2>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px">
+      <h2 style="margin:0">答案速查 · 全部题目与答案</h2>
+      <button id="btn-ans-back" class="primary" style="margin-left:auto">返回设置</button>
+    </div>
     <div class="ans-tools">
       <select id="ans-type">
         <option value="">全部题型</option>
@@ -228,7 +231,6 @@
     <div id="ans-list"></div>
     <div class="nav">
       <button id="btn-more">加载更多</button>
-      <button id="btn-ans-back" class="primary">返回设置</button>
     </div>
   </section>
 
