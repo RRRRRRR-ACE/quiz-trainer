@@ -209,7 +209,7 @@
       <button id="btn-again">再来一轮</button>
       <button id="btn-back">返回设置</button>
     </div>
-    <h2 style="margin-top:24px">错题回顾（含正确答案）</h2>
+    <h2 style="margin-top:24px">全部题目（含对错与正确答案）</h2>
     <div id="wrong"></div>
   </section>
 
@@ -427,6 +427,8 @@ function jump(delta){
 }
 
 function grade(){
+  const _msg = state.mode === 'review' ? '确定结束错题复习吗？' : '确定交卷批阅吗？';
+  if (!confirm(_msg)) return;
   let score = 0, total = 0, right = 0;
   const wrong = [];
   const answersLog = [];
@@ -448,23 +450,28 @@ function grade(){
 
   const box = $('wrong');
   box.innerHTML = '';
-  if (!wrong.length){
-    box.innerHTML = '<p class="empty">全对！这一轮没有错题。</p>';
+  if (!answersLog.length){
+    box.innerHTML = '<p class="empty">没有题目记录</p>';
   } else {
-    wrong.forEach((w, n) => {
+    const wrongN = answersLog.filter(x => !x.ok).length;
+    const head = document.createElement('p');
+    head.className = 'src';
+    head.style.margin = '0 0 10px';
+    head.textContent = `共 ${answersLog.length} 道：正确 ${answersLog.length - wrongN} 道，错误 ${wrongN} 道`;
+    box.appendChild(head);
+    answersLog.forEach((w, n) => {
       const div = document.createElement('div');
       div.className = 'wrong-item';
-      const mine = w.mine.size ? [...w.mine].sort().join('') : '（未作答）';
-      let html = `<div class="q">${n + 1}. [${w.q.type}] ${escapeHtml(w.q.stem)}</div>`;
-      for (const [letter, text] of w.q.options){
-        const isRight = w.q.answer.includes(letter);
-        const isMine = w.mine.has(letter);
+      let html = `<div class="q">${w.ok ? '<span style="color:var(--ok)">【正确】</span>' : '<span style="color:var(--bad)">【错误】</span>'} ${n + 1}. [${w.type}] ${escapeHtml(w.stem)}</div>`;
+      for (const [letter, text] of w.options){
+        const isRight = w.answer.includes(letter);
+        const isMine = w.mine.includes(letter);
         let cls = 'opt-line';
         if (isRight) cls += ' right';
         else if (isMine) cls += ' mine-wrong';
         html += `<div class="${cls}">${letter}. ${escapeHtml(text)}</div>`;
       }
-      html += `<div class="ans">你的答案：<span class="mine">${mine}</span>　　正确答案：<span class="right-ans">${w.q.answer}</span></div>`;
+      html += `<div class="ans">你的答案：<span class="mine">${w.mine || '（未作答）'}</span>　　正确答案：<span class="right-ans">${w.answer}</span></div>`;
       div.innerHTML = html;
       box.appendChild(div);
     });
