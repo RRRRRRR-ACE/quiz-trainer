@@ -151,20 +151,20 @@
     <div class="rows">
       <div class="row">
         <label>单选题</label>
-        <input type="number" id="n-single" value="20" min="0" max="999" readonly>
-        <span class="cap">题（每题 2 分）</span>
+        <input type="number" id="n-single" value="150" min="0" max="999" readonly>
+        <span class="cap">题（每题 0.5 分）</span>
         <span class="avail" id="avail-single"></span>
       </div>
       <div class="row">
         <label>多选题</label>
-        <input type="number" id="n-multi" value="10" min="0" max="999" readonly>
-        <span class="cap">题（每题 2 分）</span>
+        <input type="number" id="n-multi" value="0" min="0" max="999" readonly>
+        <span class="cap">题（每题 0.5 分）</span>
         <span class="avail" id="avail-multi"></span>
       </div>
       <div class="row">
         <label>判断题</label>
-        <input type="number" id="n-judge" value="20" min="0" max="999" readonly>
-        <span class="cap">题（每题 2 分）</span>
+        <input type="number" id="n-judge" value="50" min="0" max="999" readonly>
+        <span class="cap">题（每题 0.5 分）</span>
         <span class="avail" id="avail-judge"></span>
       </div>
       <div class="row nick-row">
@@ -174,7 +174,7 @@
       </div>
     </div>
     <p class="total" id="total"></p>
-    <p class="src" style="margin:-8px 0 14px">题目数量已固定：单选 20、多选 10、判断 20。多选题必须全部选对才得分，少选、多选均为 0 分。</p>
+    <p class="src" style="margin:-8px 0 14px">题目数量已固定：单选 150、判断 50（本次不抽多选题），每题 0.5 分，满分 100 分。</p>
     <div class="nav">
       <button id="btn-start" class="primary">开始答题</button>
       <button id="btn-answers" class="ghost">答案速查（学习模式）</button>
@@ -290,16 +290,16 @@ function shuffle(arr){
   return a;
 }
 function counts(){
-  return {'单选题': 20, '多选题': 10, '判断题': 20};
+  return {'单选题': 150, '多选题': 0, '判断题': 50};
 }
 function points(){
-  return {'单选题': 2, '多选题': 2, '判断题': 2};
+  return {'单选题': 0.5, '多选题': 0.5, '判断题': 0.5};
 }
 function updateTotal(){
   const c = counts(), p = points();
   let n = 0, s = 0;
   for (const t of TYPE_ORDER){ n += c[t]; s += c[t] * p[t]; }
-  $('total').textContent = `共 ${n} 题（每题 2 分），满分 ${s} 分`;
+  $('total').textContent = `共 ${n} 题（每题 0.5 分），满分 ${s} 分`;
 }
 function show(view){
   for (const v of ['view-setup','view-quiz','view-result','view-answers','view-records','view-all','view-wrongset']){
