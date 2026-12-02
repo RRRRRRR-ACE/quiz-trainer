@@ -291,6 +291,27 @@ function shuffle(arr){
   }
   return a;
 }
+// ===== 选项随机：选择题打乱，判断题保持原样 =====
+// q._order: 新字母位置 -> 题库原选项下标
+// q._opts : 打乱后的 [新字母, 选项文本]
+function randomizeOptions(list){
+  for (const q of list){
+    if (q.type === '判断题'){
+      q._order = null;
+      q._opts = q.options.map(o => [o[0], o[1]]);
+      continue;
+    }
+    const idx = shuffle(q.options.map((_, i) => i));
+    q._order = idx;
+    q._opts = idx.map((oi, ni) => [String.fromCharCode(65 + ni), q.options[oi][1]]);
+  }
+}
+// 打乱后的字母 -> 题库原字母（判分用）
+function toOrigLetter(q, letter){
+  if (!q._order) return letter;
+  const i = letter.charCodeAt(0) - 65;
+  return q.options[q._order[i]] ? q.options[q._order[i]][0] : letter;
+}
 function counts(){
   return {'单选题': 150, '多选题': 0, '判断题': 50};
 }
@@ -358,6 +379,7 @@ function start(){
     state.quiz = state.quiz.concat(shuffle(pool).slice(0, n));
   }
   for (const q of state.quiz) q.points = p[q.type];
+  randomizeOptions(state.quiz);
   state.answers = {};
   state.cur = 0;
   startTimer();
@@ -376,9 +398,10 @@ function render(){
   const box = $('options');
   box.innerHTML = '';
   const saved = state.answers[state.cur] || new Set();
+  const opts = q._opts || q.options;
 
   if (q.type === '多选题'){
-    for (const [letter, text] of q.options){
+    for (const [letter, text] of opts){
       const label = document.createElement('label');
       label.className = 'opt' + (saved.has(letter) ? ' sel' : '');
       const cb = document.createElement('input');
@@ -396,7 +419,7 @@ function render(){
       label.appendChild(cb); label.appendChild(span); box.appendChild(label);
     }
   } else {
-    for (const [letter, text] of q.options){
+    for (const [letter, text] of opts){
       const label = document.createElement('label');
       label.className = 'opt' + (saved.has(letter) ? ' sel' : '');
       const rb = document.createElement('input');
@@ -441,11 +464,12 @@ function grade(){
   const answersLog = [];
   state.quiz.forEach((q, i) => {
     total += q.points;
-    const mine = state.answers[i] || new Set();
+    const mineNew = [...(state.answers[i] || new Set())];
+    const mine = mineNew.map(l => toOrigLetter(q, l));   // 映射回题库原字母
     const ans = new Set(q.answer.split(''));
-    const ok = mine.size === ans.size && [...mine].every(x => ans.has(x));
+    const ok = mine.length === ans.size && mine.every(x => ans.has(x));
     if (ok){ score += q.points; right++; } else wrong.push({i, q, mine});
-    answersLog.push({ type: q.type, stem: q.stem, options: q.options, answer: q.answer, mine: [...mine].sort().join(''), ok: ok });
+    answersLog.push({ type: q.type, stem: q.stem, options: q.options, answer: q.answer, mine: mine.slice().sort().join(''), ok: ok });
   });
   if (state.mode === 'review'){
     $('score').textContent = '复习完成';
@@ -768,6 +792,7 @@ function startReview(){
   if (!pool.length){ alert('还没有错题，先做几轮再来复习'); return; }
   state.mode = 'review';
   state.quiz = shuffle(pool).map(q => ({ type: q.type, stem: q.stem, options: q.options, answer: q.answer, points: 0 }));
+  randomizeOptions(state.quiz);
   state.answers = {};
   state.cur = 0;
   stopTimer();
