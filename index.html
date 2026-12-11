@@ -177,6 +177,7 @@
     <p class="src" style="margin:-8px 0 14px">题目数量已固定：单选 150、判断 50（本次不抽多选题），每题 0.5 分，满分 100 分。</p>
     <div class="nav">
       <button id="btn-start" class="primary">开始答题</button>
+      <button id="btn-practice" class="primary" style="background:#27ae60">练习模式（随机一题）</button>
       <button id="btn-answers" class="ghost">答案速查（学习模式）</button>
       <button id="btn-records" class="ghost">我的记录</button>
       <button id="btn-all" class="ghost">全部记录</button>
@@ -197,6 +198,22 @@
       <button id="btn-prev">上一题</button>
       <button id="btn-next">下一题</button>
       <button id="btn-submit" class="primary">交卷批阅</button>
+    </div>
+  </section>
+
+  <section id="view-practice" class="card hidden">
+    <div class="qhead">
+      <span class="qnum" id="p-num"></span>
+      <span class="pill" id="p-type"></span>
+      <span class="qprogress" id="p-stat"></span>
+    </div>
+    <div class="stem" id="p-stem"></div>
+    <div class="options" id="p-options"></div>
+    <p id="p-result" class="hidden" style="font-size:16px;font-weight:bold;margin:14px 0;line-height:1.7"></p>
+    <div class="nav">
+      <button id="p-submit" class="primary">确定</button>
+      <button id="p-next" class="hidden">下一题 →</button>
+      <button id="p-exit" class="ghost">退出练习</button>
     </div>
   </section>
 
@@ -805,6 +822,89 @@ function startReview(){
 $('btn-wrongset').addEventListener('click', openWrongSet);
 $('btn-wrongset-back').addEventListener('click', () => show('view-setup'));
 $('btn-review-start').addEventListener('click', startReview);
+
+
+// ================= 练习模式：随机一题 · 即时看答案 =================
+const prac = { q: null, answered: false, total: 0, right: 0 };
+
+function practiceStart(){
+  if (!BANK.length){ alert('题库还没加载好，请稍等或刷新页面'); return; }
+  prac.total = 0; prac.right = 0;
+  show('view-practice');
+  practiceNext();
+}
+
+function practiceNext(){
+  const pool = BANK.filter(q => q.type === '单选题' || q.type === '判断题');
+  prac.q = pool[Math.floor(Math.random() * pool.length)];
+  prac.answered = false;
+  prac.total++;
+  $('p-num').textContent = '第 ' + prac.total + ' 题';
+  $('p-type').textContent = prac.q.type;
+  $('p-stat').textContent = '已答 ' + prac.total + ' · 对 ' + prac.right + ' · 错 ' + (prac.total - prac.right);
+  $('p-stem').textContent = prac.q.stem;
+  $('p-result').classList.add('hidden');
+  $('p-result').textContent = '';
+  $('p-submit').classList.remove('hidden');
+  $('p-next').classList.add('hidden');
+
+  const box = $('p-options');
+  box.innerHTML = '';
+  for (const [letter, text] of prac.q.options){
+    const label = document.createElement('label');
+    label.className = 'opt';
+    const rb = document.createElement('input');
+    rb.type = 'radio';
+    rb.name = 'p-opt';
+    rb.addEventListener('change', () => {
+      document.querySelectorAll('#p-options .opt').forEach(el => el.classList.remove('sel'));
+      label.classList.add('sel');
+    });
+    const span = document.createElement('span');
+    span.innerHTML = '<span class="letter">' + letter + '.</span> ' + escapeHtml(text);
+    label.appendChild(rb);
+    label.appendChild(span);
+    box.appendChild(label);
+  }
+  try { window.scrollTo(0, 0); } catch(e) {}
+}
+
+function practiceSubmit(){
+  if (!prac.q || prac.answered) return;
+  let mine = null;
+  document.querySelectorAll('#p-options .opt').forEach((el, i) => {
+    const input = el.querySelector('input');
+    if (input && input.checked) mine = prac.q.options[i][0];
+  });
+  if (!mine){ alert('请先选一个答案'); return; }
+
+  const ans = prac.q.answer;
+  const ok = (mine === ans);
+  if (ok) prac.right++;
+  const ansOpt = prac.q.options.find(o => o[0] === ans) || ['', ''];
+  const res = $('p-result');
+  res.classList.remove('hidden');
+  if (ok){
+    res.style.color = '#27ae60';
+    res.textContent = '✓ 回答正确！正确答案：' + ans + '. ' + ansOpt[1];
+  } else {
+    res.style.color = '#c0392b';
+    res.textContent = '✗ 回答错误。正确答案：' + ans + '. ' + ansOpt[1] + '（你选的是 ' + mine + '）';
+  }
+  prac.answered = true;
+  $('p-submit').classList.add('hidden');
+  $('p-next').classList.remove('hidden');
+  $('p-stat').textContent = '已答 ' + prac.total + ' · 对 ' + prac.right + ' · 错 ' + (prac.total - prac.right);
+}
+
+function practiceExit(){
+  show('view-setup');
+}
+
+$('btn-practice').addEventListener('click', practiceStart);
+$('p-submit').addEventListener('click', practiceSubmit);
+$('p-next').addEventListener('click', practiceNext);
+$('p-exit').addEventListener('click', practiceExit);
 
 </script>
 </body>
