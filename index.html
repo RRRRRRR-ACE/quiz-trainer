@@ -825,11 +825,11 @@ $('btn-review-start').addEventListener('click', startReview);
 
 
 // ================= 练习模式：随机一题 · 即时看答案 =================
-const prac = { q: null, answered: false, total: 0, right: 0 };
+const prac = { q: null, answered: false, total: 0, right: 0, wrong: 0, answeredCnt: 0 };
 
 function practiceStart(){
   if (!BANK.length){ alert('题库还没加载好，请稍等或刷新页面'); return; }
-  prac.total = 0; prac.right = 0;
+  prac.total = 0; prac.right = 0; prac.wrong = 0; prac.answeredCnt = 0;
   show('view-practice');
   practiceNext();
 }
@@ -841,7 +841,7 @@ function practiceNext(){
   prac.total++;
   $('p-num').textContent = '第 ' + prac.total + ' 题';
   $('p-type').textContent = prac.q.type;
-  $('p-stat').textContent = '已答 ' + prac.total + ' · 对 ' + prac.right + ' · 错 ' + (prac.total - prac.right);
+  $('p-stat').textContent = '已答 ' + prac.answeredCnt + ' · 对 ' + prac.right + ' · 错 ' + prac.wrong;
   $('p-stem').textContent = prac.q.stem;
   $('p-result').classList.add('hidden');
   $('p-result').textContent = '';
@@ -880,7 +880,8 @@ function practiceSubmit(){
 
   const ans = prac.q.answer;
   const ok = (mine === ans);
-  if (ok) prac.right++;
+  if (ok) { prac.right++; } else { prac.wrong++; }
+  prac.answeredCnt++;
   const ansOpt = prac.q.options.find(o => o[0] === ans) || ['', ''];
   const res = $('p-result');
   res.classList.remove('hidden');
@@ -894,7 +895,7 @@ function practiceSubmit(){
   prac.answered = true;
   $('p-submit').classList.add('hidden');
   $('p-next').classList.remove('hidden');
-  $('p-stat').textContent = '已答 ' + prac.total + ' · 对 ' + prac.right + ' · 错 ' + (prac.total - prac.right);
+  $('p-stat').textContent = '已答 ' + prac.answeredCnt + ' · 对 ' + prac.right + ' · 错 ' + prac.wrong;
 }
 
 function practiceExit(){
